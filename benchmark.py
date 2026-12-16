@@ -41,7 +41,7 @@ def engine(mode,on,log):
              '-p','127.0.0.1:8765:8765','-v','kv-lab-model:/root/.cache/huggingface',IMAGE,
              *arguments(on),'--host','0.0.0.0']
     else:
-        cmd=['vllm','serve',*arguments(on),'--host','127.0.0.1']
+        cmd=[str(Path(sys.executable).with_name('vllm')),'serve',*arguments(on),'--host','127.0.0.1']
     with log.open('w') as f:
         proc=sp.Popen(cmd,stdout=f,stderr=sp.STDOUT,start_new_session=True,
                       env={**os.environ,'CUDA_VISIBLE_DEVICES':'0','VLLM_NO_USAGE_STATS':'1'})
