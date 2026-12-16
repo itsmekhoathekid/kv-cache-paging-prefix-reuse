@@ -44,6 +44,32 @@ Chế độ native tương ứng dùng môi trường ảo Linux và `pip instal
 - Tính hit_rate bằng mức tăng hits chia mức tăng queries theo token qua /metrics. Ô trống nghĩa là thiếu số đếm hoặc mẫu số bằng 0. Kiểm tra thêm new_prefill_tokens, tổng thời gian xếp hàng, prefill và số preemption. Các bộ đếm có thể cập nhật trễ. Không dùng chung server với ứng dụng khác.
 - paired.csv chỉ ghép hai nhóm repeat thành công tương ứng. Mức giảm TTFT (%) = 100 × (1 − ON/OFF). Kết quả âm nghĩa là chậm hơn. Kiểm tra đối chứng khác prefix khi diễn giải. Với lỗi khởi động, xem log, driver, bộ nhớ và phiên bản server trước khi chạy lại. Giữ nguyên hai nhánh khi đổi cấu hình.
 
+## 3. Đọc số đo thật trên Colab T4
+
+[Log 528 yêu cầu](examples/t4/requests.jsonl) · [Tổng hợp](examples/t4/summary.csv) · [Đối chiếu theo cặp](examples/t4/paired.csv) · [Cấu hình](examples/t4/config.json) · [Phiên bản mã đo](examples/t4/commit.txt)
+
+Khách đầu tiên phải đợi máy đọc quy định. Khách tiếp theo dùng lại được bao nhiêu phần quy định còn tùy những token nằm trước câu hỏi. Đọc hai màu trong cùng một dòng. Mỗi dòng dùng 32 yêu cầu sau câu đầu. Lượt 1 tắt rồi bật cache, lượt 2 đổi thứ tự. Mỗi biểu đồ có thang thời gian riêng.
+
+![TTFT p50 và p95 trên một T4 khi giữ nguyên hoặc thay đổi khối đầu tiên](examples/t4/ttft.png)
+
+Với 4.096 token đầu chung trên tổng 4.224, mỗi nhóm 32 câu dùng lại 131.072 token trong số 135.168 token đầu vào. TTFT p50 giảm 91,03–92,79% tùy lượt và mức đồng thời. Khi thay mã cửa hàng trong khối đầu, tỷ lệ trúng bằng 0. Lúc này p50 dao động từ chậm hơn 2,93% đến nhanh hơn 0,91%. Mẫu có 32 câu lặp mỗi ô nên cần thận trọng khi đọc p95.
+
+Lần đo dùng [commit 0140d76](https://github.com/itsmekhoathekid/kv-cache-paging-prefix-reuse/tree/0140d7630f690321f2c0435d6d05893ba8fb55cb) sau khi cài Ninja và thêm thư mục bin của môi trường ảo vào PATH trong Colab. Bản hiện tại đã tự xử lý hai bước đó. Máy chạy hai lượt đảo thứ tự với `--mode native --n 32 --repeats 2`. Có 16 câu đầu tiên và 512 câu lặp, 0 lỗi. Mỗi yêu cầu sinh 32 token. Các lần làm nóng máy dùng prefix riêng và được tách ra.
+
+Đây là đo lường trên Colab với vLLM 0.18.0 và Qwen2.5-1.5B-Instruct FP16. Benchmark giữ paging ở cả hai nhánh. Dữ liệu phát hành chỉ gồm cấu hình, thời gian và các bộ đếm của tải giả lập. Docker được kiểm tra cách tạo lệnh, chưa đo trên máy chủ NVIDIA chạy Docker.
+
+### Tự kiểm tra khi không có GPU
+
+Từ thư mục vừa clone, dùng thư viện chuẩn để đối chiếu các dòng JSONL với bảng tổng hợp. Lệnh vẽ hình cuối cần thêm matplotlib.
+
+```bash
+python3 verify.py examples/t4
+python3 -m pip install matplotlib
+python3 plot.py examples/t4 ttft.png
+```
+
+Muốn so sánh với lần đo riêng, thay `examples/t4` bằng thư mục kết quả mới. Trong CSV, `rep=0` là lượt 1 và `rep=1` là lượt 2. Đối chiếu `phase=first` với `phase=repeat` trước khi đọc mức giảm p50. Một câu riêng không đủ để kết luận về độ trễ của cả nhóm.
+
 ## Dữ liệu và nguồn
 
 [Qwen2.5-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct) có 28 lớp và 2 KV head mỗi lớp. File fixtures/returns.json chứa token ID giả lập theo định dạng hội thoại Qwen, 4.096 token chung và 128 token riêng. Client gửi ID trực tiếp qua /v1/completions để giữ độ dài. Muốn tạo lại, cài tokenizers==0.22.2 rồi chạy lệnh dưới đây.
