@@ -44,7 +44,8 @@ def engine(mode,on,log):
         cmd=[str(Path(sys.executable).with_name('vllm')),'serve',*arguments(on),'--host','127.0.0.1']
     with log.open('w') as f:
         proc=sp.Popen(cmd,stdout=f,stderr=sp.STDOUT,start_new_session=True,
-                      env={**os.environ,'CUDA_VISIBLE_DEVICES':'0','VLLM_NO_USAGE_STATS':'1'})
+                      env={**os.environ,'PATH':str(Path(sys.executable).parent)+os.pathsep+os.environ['PATH'],
+                           'CUDA_VISIBLE_DEVICES':'0','VLLM_NO_USAGE_STATS':'1'})
         try:
             wait_server(proc)
             yield

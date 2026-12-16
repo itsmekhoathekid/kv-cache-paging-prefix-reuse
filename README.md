@@ -29,13 +29,13 @@ python3 benchmark.py --mode docker --out runs/full --n 32 --repeats 2
 python3 report.py runs/full
 ```
 
-Chế độ native tương ứng dùng môi trường ảo Linux và `pip install vllm==0.18.0` rồi chạy `python benchmark.py --mode native --out runs/full`. Mỗi lần chọn thư mục mới. Cổng 8765 chỉ nghe trên localhost của máy chạy lab. Docker sử dụng GPU 0 và volume kv-lab-model để lưu model. Không cần tài khoản riêng hay API key. Colab có thể không cấp GPU hoặc ngắt phiên. Lưu kết quả trước khi đóng.
+Chế độ native tương ứng dùng môi trường ảo Linux và `pip install vllm==0.18.0 ninja` rồi chạy `python benchmark.py --mode native --out runs/full`. Mỗi lần chọn thư mục mới. Cổng 8765 chỉ nghe trên localhost của máy chạy lab. Docker sử dụng GPU 0 và volume kv-lab-model để lưu model. Không cần tài khoản riêng hay API key. Colab có thể không cấp GPU hoặc ngắt phiên. Lưu kết quả trước khi đóng.
 
 ### Thiết kế đối chứng
 
 - Mỗi lần lặp khởi động hai engine lần lượt. Thứ tự tắt/bật đảo ở lượt kế tiếp. Giữ paging ở cả hai. Dùng FP16, eager, một GPU, tối đa 4 chuỗi đồng thời. Eager giúp giảm thời gian khởi động cho lab. Không dùng các số đo làm cam kết tốc độ sản xuất.
 - Mỗi engine có một lượt khởi động riêng. Bốn nhóm tải kết hợp mức đồng thời 1 hoặc 4 với prefix chung hoặc thay đổi mã cửa hàng ở khối đầu. Dùng mã khác nhau giữa các nhóm để tách cache, không đổi câu hỏi giữa OFF và ON. Mỗi nhóm gửi một yêu cầu đầu tiên rồi gửi n yêu cầu khác nhau theo kiểu closed loop. Tách riêng dòng first. Đầu ra cố định 32 token, bỏ qua EOS chỉ phục vụ đo tải.
-- Chạy thử với n=4 để phát hiện sự cố. Muốn đọc p95 nên chạy nhiều lượt với n lớn hơn, ví dụ n=60 và 3 lượt lặp. Đọc thay đổi giữa các lượt cạnh kết quả từng cặp. Nằm ngoài thang đo khi mẫu quá ít, không suy rộng sang GPU khác.
+- Chạy thử với n=4 để phát hiện sự cố. Muốn đọc p95 nên chạy nhiều lượt với n lớn hơn, ví dụ n=60 và 3 lượt lặp. Đọc thay đổi giữa các lượt cạnh kết quả từng cặp. Mẫu quá ít làm p95 dao động mạnh. Chỉ diễn giải trên GPU đã đo.
 
 ### Đọc kết quả
 
